@@ -1,0 +1,514 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Authentication ─────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  role          UserRole  @default(OPERATOR)
+  accounts      Account[]
+  sessions      Session[]
+  commands      Command[]
+  auditLogs     AuditLog[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+enum UserRole {
+  ADMIN
+  OPERATOR
+  VIEWER
+}
+
+// ─── Agent Hierarchy ────────────────────────────────────────────
+
+model Agent {
+  id              String           @id @default(cuid())
+  openclawId      String?          @unique
+  name            String
+  slug            String           @unique
+  avatar          String?
+  description     String?          @db.Text
+  role            AgentRole
+  hierarchyLevel  HierarchyLevel
+  status          AgentStatus      @default(OFFLINE)
+  isActive        Boolean          @default(true)
+
+  parentAgentId   String?
+  parentAgent     Agent?           @relation("AgentHierarchy", fields: [parentAgentId], references: [id])
+  childAgents     Agent[]          @relation("AgentHierarchy")
+
+  teamId          String?
+  team            Team?            @relation(fields: [teamId], references: [id])
+
+  modelConfigs        AgentModelConfig[]
+  assignedTasks       Task[]              @relation("TaskAssignee")
+  createdTasks        Task[]              @relation("TaskCreator")
+  delegatedTasks      Task[]              @relation("TaskDelegator")
+  sentMessages        Message[]           @relation("MessageSender")
+  channelMemberships  ChannelMember[]
+  activityLogs        AgentActivityLog[]
+  metricSnapshots     AgentMetricSnapshot[]
+  workflowSteps       WorkflowStep[]
+  integrations        AgentIntegration[]
+
+  lastActiveAt    DateTime?
+  systemPrompt    String?          @db.Text
+  capabilities    String[]
+  metadata        Json?
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
+
+  @@index([parentAgentId])
+  @@index([teamId])
+  @@index([status])
+  @@index([role])
+}
+
+enum AgentRole {
+  CEO
+  CTO
+  CMO
+  COO
+  ENGINEERING_MANAGER
+  MARKETING_MANAGER
+  OPERATIONS_MANAGER
+  SENIOR_ENGINEER
+  FRONTEND_ENGINEER
+  BACKEND_ENGINEER
+  SMART_CONTRACT_AUDITOR
+  QA_ENGINEER
+  DEVOPS_ENGINEER
+  JUNIOR_ENGINEER
+  CONTENT_WRITER
+  COMMUNITY_MANAGER
+  MARKETING_SPECIALIST
+  SOCIAL_MEDIA_MANAGER
+  SEO_SPECIALIST
+  DATA_ANALYST
+  SECURITY_AUDITOR
+}
+
+enum HierarchyLevel {
+  C_SUITE
+  MANAGER
+  SENIOR_IC
+  IC
+  JUNIOR_IC
+}
+
+enum AgentStatus {
+  ACTIVE
+  IDLE
+  BUSY
+  ERROR
+  OFFLINE
+  MAINTENANCE
+}
+
+// ─── Model Configuration ────────────────────────────────────────
+
+model AgentModelConfig {
+  id            String         @id @default(cuid())
+  agentId       String
+  agent         Agent          @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  capability    ModelCapability
+  provider      ModelProvider
+  modelId       String
+  temperature   Float          @default(0.7)
+  maxTokens     Int            @default(4096)
+  isDefault     Boolean        @default(false)
+  metadata      Json?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@unique([agentId, capability])
+  @@index([agentId])
+}
+
+enum ModelCapability {
+  REASONING
+  CODING
+  WRITING
+  ANALYSIS
+  CREATIVE
+  CONVERSATION
+  PLANNING
+  REVIEW
+}
+
+enum ModelProvider {
+  ANTHROPIC
+  OPENAI
+  GOOGLE
+  META
+  CUSTOM
+}
+
+// ─── Teams / Departments ────────────────────────────────────────
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?  @db.Text
+  color       String   @default("#7c3aed")
+  icon        String?
+  agents      Agent[]
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ─── Tasks ──────────────────────────────────────────────────────
+
+model Task {
+  id              String       @id @default(cuid())
+  title           String
+  description     String?      @db.Text
+  status          TaskStatus   @default(PENDING)
+  priority        TaskPriority @default(MEDIUM)
+  type            TaskType     @default(GENERAL)
+
+  assigneeId      String?
+  assignee        Agent?       @relation("TaskAssignee", fields: [assigneeId], references: [id])
+
+  creatorId       String?
+  creator         Agent?       @relation("TaskCreator", fields: [creatorId], references: [id])
+
+  delegatorId     String?
+  delegator       Agent?       @relation("TaskDelegator", fields: [delegatorId], references: [id])
+
+  parentTaskId    String?
+  parentTask      Task?        @relation("TaskHierarchy", fields: [parentTaskId], references: [id])
+  subtasks        Task[]       @relation("TaskHierarchy")
+
+  workflowId      String?
+  workflow        Workflow?    @relation(fields: [workflowId], references: [id])
+
+  dueAt           DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  estimatedMinutes Int?
+  actualMinutes    Int?
+
+  tags            String[]
+  metadata        Json?
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime?
+
+  @@index([assigneeId])
+  @@index([status])
+  @@index([priority])
+  @@index([workflowId])
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  IN_REVIEW
+  BLOCKED
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskPriority {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum TaskType {
+  GENERAL
+  DEVELOPMENT
+  MARKETING
+  OPERATIONS
+  SECURITY_AUDIT
+  CODE_REVIEW
+  CONTENT
+  RESEARCH
+  DEPLOYMENT
+}
+
+// ─── Communications ─────────────────────────────────────────────
+
+model Channel {
+  id          String          @id @default(cuid())
+  name        String
+  slug        String          @unique
+  description String?
+  type        ChannelType     @default(GROUP)
+  isArchived  Boolean         @default(false)
+  members     ChannelMember[]
+  messages    Message[]
+  metadata    Json?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model ChannelMember {
+  id        String   @id @default(cuid())
+  channelId String
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  role      ChannelMemberRole @default(MEMBER)
+  joinedAt  DateTime @default(now())
+
+  @@unique([channelId, agentId])
+  @@index([channelId])
+  @@index([agentId])
+}
+
+model Message {
+  id          String      @id @default(cuid())
+  content     String      @db.Text
+  type        MessageType @default(TEXT)
+  channelId   String
+  channel     Channel     @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  senderId    String
+  sender      Agent       @relation("MessageSender", fields: [senderId], references: [id])
+  replyToId   String?
+  metadata    Json?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([channelId, createdAt])
+  @@index([senderId])
+}
+
+enum ChannelType {
+  GROUP
+  DIRECT
+  BROADCAST
+  TEAM
+}
+
+enum ChannelMemberRole {
+  ADMIN
+  MEMBER
+  OBSERVER
+}
+
+enum MessageType {
+  TEXT
+  SYSTEM
+  TASK_UPDATE
+  DELEGATION
+  ALERT
+  CODE
+  FILE
+}
+
+// ─── Workflows ──────────────────────────────────────────────────
+
+model Workflow {
+  id          String         @id @default(cuid())
+  name        String
+  description String?        @db.Text
+  status      WorkflowStatus @default(PENDING)
+  triggerType WorkflowTrigger @default(MANUAL)
+  steps       WorkflowStep[]
+  tasks       Task[]
+  metadata    Json?
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status])
+}
+
+model WorkflowStep {
+  id          String             @id @default(cuid())
+  workflowId  String
+  workflow    Workflow            @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  agentId     String
+  agent       Agent               @relation(fields: [agentId], references: [id])
+  order       Int
+  action      String
+  status      WorkflowStepStatus @default(PENDING)
+  input       Json?
+  output      Json?
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime           @default(now())
+
+  @@index([workflowId, order])
+  @@index([agentId])
+}
+
+enum WorkflowStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum WorkflowTrigger {
+  MANUAL
+  SCHEDULED
+  EVENT
+  COMMAND
+}
+
+enum WorkflowStepStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  SKIPPED
+}
+
+// ─── Commands ───────────────────────────────────────────────────
+
+model Command {
+  id          String        @id @default(cuid())
+  input       String        @db.Text
+  status      CommandStatus @default(PENDING)
+  response    String?       @db.Text
+  issuedById  String
+  issuedBy    User          @relation(fields: [issuedById], references: [id])
+  metadata    Json?
+  createdAt   DateTime      @default(now())
+  completedAt DateTime?
+
+  @@index([issuedById])
+  @@index([status])
+}
+
+enum CommandStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+// ─── Monitoring & Logs ──────────────────────────────────────────
+
+model AgentActivityLog {
+  id        String           @id @default(cuid())
+  agentId   String
+  agent     Agent            @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  action    String
+  details   String?          @db.Text
+  level     LogLevel         @default(INFO)
+  metadata  Json?
+  createdAt DateTime         @default(now())
+
+  @@index([agentId, createdAt])
+  @@index([level])
+}
+
+model AgentMetricSnapshot {
+  id               String   @id @default(cuid())
+  agentId          String
+  agent            Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  tasksCompleted   Int      @default(0)
+  tasksInProgress  Int      @default(0)
+  tasksFailed      Int      @default(0)
+  avgResponseTime  Float?
+  tokenUsage       Int      @default(0)
+  costUsd          Float    @default(0)
+  errorRate        Float    @default(0)
+  uptime           Float    @default(100)
+  snapshotAt       DateTime @default(now())
+
+  @@index([agentId, snapshotAt])
+}
+
+model AuditLog {
+  id          String    @id @default(cuid())
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id])
+  action      String
+  entityType  String
+  entityId    String
+  oldValue    Json?
+  newValue    Json?
+  ipAddress   String?
+  createdAt   DateTime  @default(now())
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+enum LogLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+  CRITICAL
+}
+
+
+// ─── Agent Integrations ─────────────────────────────────────────
+
+model AgentIntegration {
+  id            String   @id @default(cuid())
+  agentId       String
+  agent         Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  integrationId String
+  name          String
+  category      String
+  config        Json?
+  isConnected   Boolean  @default(false)
+  connectedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([agentId, integrationId])
+  @@index([agentId])
+}

@@ -1,0 +1,278 @@
+@import "tailwindcss";
+
+/* Exclude skill folders from Tailwind's automatic content detection */
+@source not "../../.claude";
+@source not "../../node_modules";
+
+/* ─── Vanna Protocol Brand Theme ──────────────────────────────── */
+@theme {
+  /* Vanna Violet Primary */
+  --color-vanna-50: #f3f0ff;
+  --color-vanna-100: #e9e3ff;
+  --color-vanna-200: #d5cbff;
+  --color-vanna-300: #b7a4ff;
+  --color-vanna-400: #9470ff;
+  --color-vanna-500: #7c3aed;
+  --color-vanna-600: #6d28d9;
+  --color-vanna-700: #5b21b6;
+  --color-vanna-800: #4c1d95;
+  --color-vanna-900: #3b0d7e;
+
+  /* Vanna Rose Accent */
+  --color-rose-50: #fff1f2;
+  --color-rose-100: #ffe4e6;
+  --color-rose-200: #fecdd3;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #fb7185;
+  --color-rose-500: #f43f5e;
+  --color-rose-600: #e11d48;
+  --color-rose-700: #be123c;
+
+  /* Status Colors */
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-info: #3b82f6;
+
+  /* Agent Status Colors */
+  --color-agent-active: #10b981;
+  --color-agent-idle: #f59e0b;
+  --color-agent-busy: #3b82f6;
+  --color-agent-error: #ef4444;
+  --color-agent-offline: #6b7280;
+
+  /* Font */
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Spacing */
+  --spacing-sidebar: 280px;
+  --spacing-sidebar-collapsed: 68px;
+  --spacing-topbar: 64px;
+
+  /* Border Radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* Animations */
+  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-slide-up: slide-up 0.3s ease-out;
+  --animate-slide-down: slide-down 0.3s ease-out;
+  --animate-scale-in: scale-in 0.2s ease-out;
+  --animate-pulse-glow: pulse-glow 2s ease-in-out infinite;
+}
+
+/* ─── CSS Variables for Dark/Light Theme ──────────────────────── */
+:root {
+  --background: #ffffff;
+  --foreground: #0f0f12;
+  --card: #ffffff;
+  --card-foreground: #0f0f12;
+  --popover: #ffffff;
+  --popover-foreground: #0f0f12;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f0ff;
+  --secondary-foreground: #5b21b6;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f43f5e;
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #7c3aed;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #0f0f12;
+  --sidebar-border: #e4e4e7;
+  --sidebar-active: #f3f0ff;
+  --sidebar-active-foreground: #7c3aed;
+}
+
+.dark {
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #0f0f14;
+  --card-foreground: #fafafa;
+  --popover: #0f0f14;
+  --popover-foreground: #fafafa;
+  --primary: #9470ff;
+  --primary-foreground: #ffffff;
+  --secondary: #1a1625;
+  --secondary-foreground: #d5cbff;
+  --muted: #18181b;
+  --muted-foreground: #a1a1aa;
+  --accent: #fb7185;
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #27272a;
+  --input: #27272a;
+  --ring: #9470ff;
+  --sidebar: #0c0c10;
+  --sidebar-foreground: #fafafa;
+  --sidebar-border: #1e1e24;
+  --sidebar-active: #1a1625;
+  --sidebar-active-foreground: #b7a4ff;
+}
+
+/* ─── Base Styles ─────────────────────────────────────────────── */
+* {
+  border-color: var(--border);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Scrollbar Styling ───────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--muted-foreground);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--foreground);
+}
+
+/* ─── Keyframe Animations ─────────────────────────────────────── */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-down {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.4); }
+  50% { box-shadow: 0 0 20px 4px rgba(124, 58, 237, 0.2); }
+}
+
+/* ─── Gradient Utilities ──────────────────────────────────────── */
+.gradient-vanna {
+  background: linear-gradient(135deg, #7c3aed 0%, #f43f5e 100%);
+}
+
+.gradient-vanna-subtle {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.1) 0%, rgba(244, 63, 94, 0.1) 100%);
+}
+
+.gradient-vanna-text {
+  background: linear-gradient(135deg, #9470ff 0%, #fb7185 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Glass Effect ────────────────────────────────────────────── */
+.glass {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.dark .glass {
+  background: rgba(15, 15, 20, 0.8);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+/* ─── Compact Mode ────────────────────────────────────────────── */
+html.compact body {
+  font-size: 0.875rem;
+}
+
+html.compact .p-6 {
+  padding: 1rem;
+}
+
+html.compact .p-5 {
+  padding: 0.875rem;
+}
+
+html.compact .p-4 {
+  padding: 0.625rem;
+}
+
+html.compact .gap-6 {
+  gap: 1rem;
+}
+
+html.compact .gap-4 {
+  gap: 0.625rem;
+}
+
+html.compact .space-y-6 > * + * {
+  margin-top: 1rem;
+}
+
+html.compact .space-y-4 > * + * {
+  margin-top: 0.625rem;
+}
+
+html.compact .py-2\.5 {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+
+/* ─── Animation Speed ─────────────────────────────────────────── */
+html.animation-fast *,
+html.animation-fast *::before,
+html.animation-fast *::after {
+  animation-duration: 0.15s !important;
+  transition-duration: 0.08s !important;
+}
+
+html.animation-reduced *,
+html.animation-reduced *::before,
+html.animation-reduced *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ─── React Flow Custom Styles ────────────────────────────────── */
+.react-flow__node {
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.react-flow__node:hover {
+  box-shadow: 0 0 20px rgba(124, 58, 237, 0.3);
+}
+
+.react-flow__edge-path {
+  stroke: var(--muted-foreground);
+  stroke-width: 2;
+}
+
+.react-flow__minimap {
+  border-radius: 8px;
+  overflow: hidden;
+}
